@@ -109,6 +109,9 @@ body[data-guide] #hint{opacity:0!important}body[data-guide='0'] #low,body[data-g
 #mix button{width:100%;height:48px;padding:0 10px;display:flex;justify-content:space-between;align-items:center;white-space:nowrap}
 #mix i{width:42px;height:24px;border-radius:12px;background:var(--line);position:relative;transition:background .2s}#mix i::after{content:'';position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:9px;background:#fff;transition:transform .2s}
 #mix [aria-checked=true] i{background:var(--on)}#mix [aria-checked=true] i::after{transform:translateX(18px);background:var(--onink)}#mix.off [data-m=nature],#mix.off [data-m=bowl]{opacity:.4}
+#keep{position:fixed;inset:0;z-index:7;background:rgba(18,23,29,.97);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;opacity:0;pointer-events:none;transition:opacity .25s}#keep.on{opacity:1;pointer-events:auto}
+#keep b{font-weight:500;font-size:18px;white-space:nowrap}#keep img{--h:min(calc(100vh - 170px),calc((100vw - 32px)*1.25));height:var(--h);width:calc(var(--h)*.8);border-radius:6px;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto;touch-action:auto}
+#keep button{height:48px;padding:0 34px;border:1px solid rgba(255,255,255,.45);border-radius:24px}
 #toast{position:fixed;z-index:8;left:0;top:0;background:var(--on);color:var(--onink);font-size:13px;padding:8px 14px;border-radius:18px;opacity:0;pointer-events:none;transition:opacity .2s;white-space:nowrap}#toast.on{opacity:1}
 @media(max-height:480px){#shot{flex-flow:row wrap;gap:0 28px}#shot img{--h:78vh;margin:0}#shot .side{width:320px}}
 #intro{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;text-align:center;opacity:0;pointer-events:none;transition:opacity .7s}
@@ -152,6 +155,7 @@ body[data-guide] #hint{opacity:0!important}body[data-guide='0'] #low,body[data-g
 <div id="sh" class="sheet"><div><div class="hd">정원 공유하기<button data-x>닫기</button></div><button class="pill" id="copy">링크 복사하기</button><a class="pill main" id="tw" target="_blank" rel="noopener">트위터 공유하기</a><small>트위터 공유하기는 이미지와 문구를 함께 보내요</small></div></div>
 <div id="ask" class="sheet"><div><div class="hd">처음부터 다시 할까요?<button data-x>닫기</button></div><small style="text-align:left;padding:0 0 8px">지금 정원은 사라지고 되돌릴 수 없어요.</small><div class="two"><button class="pill" data-x>그대로 두기</button><button class="pill main" id="yes">다시 하기</button></div></div></div>
 <div id="tour" role="dialog" aria-label="사용법"><div id="spot"></div><div id="say"><small></small><b></b><p></p><div><button id="skip">건너뛰기</button><button id="ok">알겠어요</button></div></div></div>
+<div id="keep" role="dialog" aria-label="이미지 저장"><b>이미지를 꾹 눌러 저장하세요</b><img id="big" alt="내가 꾸민 정원"><button id="keepx">닫기</button></div>
 <div id="toast" role="status"></div>
 <div id="msg">정원을 준비하고 있어요</div>
 
@@ -674,9 +678,10 @@ function openShot(){
 }
 const closeShot=()=>{$('shot').classList.remove('on');paused=false;bar(true);wake()};
 $('shotx').onclick=closeShot;
+$('keepx').onclick=()=>$('keep').classList.remove('on');$('keep').addEventListener('click',e=>{if(e.target===$('keep'))$('keep').classList.remove('on')});
 const flash=(b,t)=>{const o=b.dataset.t||(b.dataset.t=b.textContent);b.textContent=t;clearTimeout(b._t);b._t=setTimeout(()=>b.textContent=o,1500)};
 let tt;function toast(b,t){const e=$('toast'),q=b.getBoundingClientRect();e.textContent=t;e.style.transform=`translate(${clamp(q.left+q.width/2-e.offsetWidth/2,8,innerWidth-e.offsetWidth-8)}px,${q.top-e.offsetHeight-8}px)`;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),2200)}
-$('save').onclick=()=>{if(ios||inapp||framed){$('tip').textContent='이미지를 꾹 눌러 저장하세요';return}
+$('save').onclick=()=>{if(ios||inapp||framed){$('big').src=$('pic').src;$('keep').classList.add('on');return}
   const a=document.createElement('a'),u=URL.createObjectURL(file);a.href=u;a.download='zen-garden.jpg';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);flash($('save'),'저장했어요!')};
 for(const id of['sh','ask'])$(id).addEventListener('click',e=>{if(e.target===$(id)||e.target.closest('[data-x]'))$(id).classList.remove('on')});
 $('share').onclick=()=>$('sh').classList.add('on');$('again').onclick=()=>$('ask').classList.add('on');
@@ -686,7 +691,7 @@ $('copy').onclick=async()=>{const b=$('copy');if(await copyText()){flash(b,'복�
 $('tw').href='https://x.com/intent/post?text='+encodeURIComponent(TEXT);
 $('tw').onclick=e=>{const d={files:[file],text:TEXT};let can=false;try{can=!framed&&(ios||/Android/i.test(navigator.userAgent))&&navigator.canShare&&navigator.canShare(d)}catch(_){}
   copyText();if(can){e.preventDefault();navigator.share(d).catch(()=>{})}else toast($('tw'),'이미지는 저장해서 첨부해 주세요')};
-$('yes').onclick=()=>{$('ask').classList.remove('on');$('shot').classList.remove('on');paused=false;see=null;cancelAnimationFrame(back);document.body.classList.remove('seeing');bar(false);reset()};
+$('yes').onclick=()=>{$('ask').classList.remove('on');$('keep').classList.remove('on');$('shot').classList.remove('on');paused=false;see=null;cancelAnimationFrame(back);document.body.classList.remove('seeing');bar(false);reset()};
 
 const KEY='lumi-zen-garden-v1',SW=768,SH2=1203,E1=9;
 const sRT=new T.WebGLRenderTarget(SW,SH2,{depthBuffer:false,colorSpace:T.NoColorSpace});
